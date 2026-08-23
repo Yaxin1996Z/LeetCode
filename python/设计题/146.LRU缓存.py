@@ -11,6 +11,9 @@
 """
 
 
+from typing import Optional
+
+
 class Node:
     """双向链表节点"""
     def __init__(self, key=0, value=0):
@@ -22,47 +25,45 @@ class Node:
 
 class LRUCache:
     def __init__(self, capacity: int):
-        self.cap = capacity
-        self.len = 0
+        self.capacity = capacity
         self.cache = {}
-        self.head = Node()
-        self.tail = Node()
-        self.head.next = self.tail
-        self.tail.prev = self.head
+        self.start = Node()
+        self.end = Node()
+        self.start.next = self.end
+        self.end.prev = self.start
 
     def get(self, key: int) -> int:
-        if key in self.cache:
-            node = self.cache[key]
-            self.deleteNode(node)
-            self.aheadNode(node)
+        node = self.cache.get(key)
+        if node:
+            self._move_to_head(node)
             return node.value
         return -1
 
     def put(self, key: int, value: int) -> None:
-        if key in self.cache:
-            node = self.cache[key]
+        node = self.cache.get(key)
+        if node:
             node.value = value
-            self.deleteNode(node)
-            self.aheadNode(node)
-        else:
-            node = Node(key, value)
-            self.cache[key] = node
-            self.aheadNode(node)
-            self.len += 1
-            if self.len > self.cap:
-                self.cache.pop(self.tail.prev.key)
-                self.deleteNode(self.tail.prev)
-                self.len -= 1
-    
-    def deleteNode(self, node: Node) -> None:
-        node.prev.next = node.next
-        node.next.prev = node.prev
+            self._move_to_head(node)
+            return
+        node = Node(key, value)
+        self.cache[key] = node
+        self._add_to_head(node)
+        if len(self.cache) > self.capacity:
+            rmv_node = self.end.prev
+            self.cache.pop(rmv_node.key)
+            self._remove(rmv_node)
 
-    def aheadNode(self, node: Node) -> None:
-        node.prev = self.head
-        node.next = self.head.next
-        self.head.next.prev = node
-        self.head.next = node
+    def _add_to_head(self, node: Optional[Node]):
+        tmp = self.start.next
+        node.next, node.prev = tmp, self.start
+        self.start.next, tmp.prev = node, node
+
+    def _remove(self, node: Optional[Node]):
+        node.prev.next, node.next.prev = node.next, node.prev
+
+    def _move_to_head(self, node: Optional[Node]):
+        self._remove(node)
+        self._add_to_head(node)
 
 
 # Your LRUCache object will be instantiated and called as such:
